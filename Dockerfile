@@ -28,6 +28,45 @@ COPY --from=builder /app /app
 
 RUN npm install -g pnpm pm2
 
+# Create PM2 ecosystem config to start all three Postiz services
+RUN cat > /app/ecosystem.config.js << 'EOF'
+module.exports = {
+  apps: [
+    {
+      name: 'backend',
+      script: 'node',
+      args: 'dist/apps/backend/main.js',
+      cwd: '/app',
+      env: {
+        NODE_ENV: 'production',
+        PORT: '3000',
+      },
+    },
+    {
+      name: 'workers',
+      script: 'node',
+      args: 'dist/apps/workers/main.js',
+      cwd: '/app',
+      env: {
+        NODE_ENV: 'production',
+        PORT: '3001',
+      },
+    },
+    {
+      name: 'frontend',
+      script: 'node',
+      args: 'apps/frontend/server.js',
+      cwd: '/app',
+      env: {
+        NODE_ENV: 'production',
+        PORT: '4200',
+        HOSTNAME: '0.0.0.0',
+      },
+    },
+  ],
+};
+EOF
+
 EXPOSE 4200 3000 3001
 
 CMD ["pm2-runtime", "start", "ecosystem.config.js"]
